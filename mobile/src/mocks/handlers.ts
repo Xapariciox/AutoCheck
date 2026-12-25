@@ -23,9 +23,9 @@
 import { http, HttpResponse } from 'msw';
 
 export const handlers = [
-  // 1. Verificacion de salud de la API (Health check)
+  // 1. Health check de Spring Boot Actuator [T-03.3]
   // Devuelvo status UP para validar que la conexion base funciona
-  http.get('*/api/v1/health', () => {
+  http.get('*/actuator/health', () => {
     return HttpResponse.json({ status: 'UP' });
   }),
 
