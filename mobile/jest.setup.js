@@ -125,3 +125,14 @@ jest.mock('react-native-qrcode-svg', () => ({
 }));
 // La primera vez, o tras tocar la configuracion, Jest traduce todas las librerias y tarda
 jest.setTimeout(120000);
+
+// Fuerzo el adaptador HTTP nativo de Axios en el entorno de test.
+// jest-expo registra el XMLHttpRequest de React Native como global, y Axios v1
+// lo detecta y lo prioriza sobre el adaptador 'http'. El XHR de RN en Node no
+// es funcional, por lo que MSW no puede interceptar las peticiones.
+// Importamos el adaptador 'http' directamente para que MSW (setupServer)
+// pueda interceptar las peticiones vía http.request de Node.
+const { default: httpAdapter } = require('axios/lib/adapters/http.js');
+const axios = require('axios');
+axios.defaults.adapter = httpAdapter;
+

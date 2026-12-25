@@ -42,6 +42,21 @@ module.exports = {
         },
       },
     ],
+
+    // MSW v3 y algunas de sus dependencias (rettime, @mswjs) publican solo
+    // archivos .mjs sin fallback CommonJS. Babel los transforma a CJS para
+    // que Jest pueda requerirlos. Reutilizamos el mismo babel-jest + preset
+    // de Expo que ya usa jest-expo internamente para archivos .js/.ts.
+    '^.+\\.mjs$': [
+      require.resolve('jest-expo/node_modules/babel-jest'),
+      {
+        presets: [
+          // Ruta absoluta directa para evitar que el campo "exports" de expo
+          // bloquee el acceso a su node_modules/babel-preset-expo interno.
+          `${__dirname}/node_modules/expo/node_modules/babel-preset-expo/build/index.js`,
+        ],
+      },
+    ],
   },
 
   // 2. Archivo de arranque que limpio antes de cada suite de pruebas
@@ -56,6 +71,16 @@ module.exports = {
   maxWorkers: '40%',
 
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+
+  // 5. MSW v3, @tanstack/react-query y sus dependencias son paquetes ESM puros.
+  //    Babel necesita transformarlos para que Jest (CommonJS) pueda cargarlos.
+  //    La lista cubre toda la cadena de dependencias de MSW identificada en
+  //    el proyecto (no añadir paquetes sin verificar).
+  transformIgnorePatterns: [
+    '/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|msw|@mswjs/interceptors|@msw/url|@open-draft/until|until-async|cookie|rettime|headers-polyfill|set-cookie-parser|@tanstack/query-core|@tanstack/react-query|axios))',
+    '/node_modules/react-native-reanimated/plugin/',
+    '/node_modules/@react-native/babel-preset/',
+  ],
 
   // 3. Carpetas que excluyo para no malgastar memoria ni tiempo de CPU
   testPathIgnorePatterns: ['<rootDir>/node_modules/', '<rootDir>/.expo/'],
