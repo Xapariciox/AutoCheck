@@ -21,7 +21,25 @@
  * ==============================================================================
  */
 
+// Inter para textos y JetBrains Mono para datos, como pide la guia. Cada peso es un
+// archivo distinto (src/theme/fonts.ts): Android no sabe sacar la negrita de otro.
+const fontFamily = {
+  sans: {
+    '400': 'Inter_400Regular',
+    '500': 'Inter_500Medium',
+    '600': 'Inter_600SemiBold',
+    '700': 'Inter_700Bold',
+  },
+  mono: {
+    '400': 'JetBrainsMono_500Medium',
+    '500': 'JetBrainsMono_500Medium',
+    '600': 'JetBrainsMono_700Bold',
+    '700': 'JetBrainsMono_700Bold',
+  },
+} as const;
+
 export const typography = {
+  fontFamily,
   fontSize: {
     xs: 12,
     sm: 14,

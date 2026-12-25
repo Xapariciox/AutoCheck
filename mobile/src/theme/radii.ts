@@ -22,9 +22,9 @@
 export const radii = {
   none: 0,
   sm: 6,
-  md: 10,
-  lg: 16,
-  xl: 24,
+  md: 14, // Botones y campos (guia: radiusControl)
+  lg: 16, // Tarjetas (guia: radiusCard)
+  xl: 24, // Hojas inferiores (guia: radiusSheet)
   full: 9999, // Para botones redondos, avatares o chips
 } as const;
 

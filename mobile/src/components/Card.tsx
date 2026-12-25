@@ -33,12 +33,7 @@ interface CardProps extends ViewProps {
   children: React.ReactNode;
 }
 
-export function Card({
-  status,
-  style,
-  children,
-  ...rest
-}: CardProps) {
+export function Card({ status, style, children, ...rest }: CardProps) {
   return (
     <View
       style={[
