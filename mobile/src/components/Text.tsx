@@ -17,7 +17,7 @@
  * - caption: para notas pequenas, fechas y mensajes de error (12px).
  *
  * Tambien permito pasar una propiedad opcional "color" para sobrescribir el color base
- * sin perder la escala tipografica.
+ * sin perder la escala tipografica, y "mono" para la letra de los datos.
  *
  * ¿CON QUIEN CONECTA?
  * - Utilizo theme.typography y theme.colors desde ../theme.
@@ -27,35 +27,46 @@
  */
 
 import React from 'react';
-import { Text as RNText, TextProps as RNTextProps, StyleSheet } from 'react-native';
+import {
+  Text as RNText,
+  TextProps as RNTextProps,
+  StyleSheet,
+  type TextStyle,
+} from 'react-native';
 import { theme } from '../theme';
 
-type TextVariant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'caption' | 'label';
+type TextVariant =
+  'display' | 'h1' | 'h2' | 'h3' | 'body' | 'caption' | 'label';
 
 interface CustomTextProps extends RNTextProps {
   /** Variante tipografica predefinida del sistema de diseno */
   variant?: TextVariant;
   /** Color especifico si necesito cambiar el texto por defecto */
   color?: string;
+  /** JetBrains Mono, para matriculas, bastidores y codigos */
+  mono?: boolean;
   children: React.ReactNode;
 }
 
 export function Text({
   variant = 'body',
   color,
+  mono = false,
   style,
   children,
   ...rest
 }: CustomTextProps) {
+  const { fontWeight = '400', ...flat } = StyleSheet.flatten([
+    styles[variant],
+    color ? { color } : undefined,
+    style,
+  ]) as TextStyle;
+  // El peso elige el archivo de letra. Si ademas se pasara fontWeight, engordaria dos veces
+  const family = theme.typography.fontFamily[mono ? 'mono' : 'sans'];
+  const fontFamily = family[fontWeight as keyof typeof family];
+
   return (
-    <RNText
-      style={[
-        styles[variant],
-        color ? { color } : undefined,
-        style,
-      ]}
-      {...rest}
-    >
+    <RNText style={[flat, { fontFamily }]} {...rest}>
       {children}
     </RNText>
   );

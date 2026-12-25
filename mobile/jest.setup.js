@@ -35,3 +35,93 @@ console.warn = (...args) => {
   }
   originalWarn(...args);
 };
+
+// expo-secure-store es codigo nativo: en los tests lo sustituyo por un almacen en memoria
+jest.mock('expo-secure-store', () => {
+  const store = new Map();
+  return {
+    getItemAsync: async (key) => store.get(key) ?? null,
+    setItemAsync: async (key, value) => void store.set(key, value),
+    deleteItemAsync: async (key) => void store.delete(key),
+  };
+});
+
+// expo-file-system tambien es nativo: archivos en memoria con lo poco que usa la app
+jest.mock('expo-file-system', () => {
+  const files = new Map();
+  const join = (parts) =>
+    parts.map((part) => (typeof part === 'string' ? part : part.uri)).join('/');
+  class File {
+    constructor(...parts) {
+      this.uri = join(parts);
+    }
+    get exists() {
+      return files.has(this.uri);
+    }
+    get size() {
+      return this.exists ? files.get(this.uri).length : 0;
+    }
+    get name() {
+      return this.uri.split('/').pop();
+    }
+    text() {
+      return Promise.resolve(files.get(this.uri));
+    }
+    bytes() {
+      return Promise.resolve(new TextEncoder().encode(files.get(this.uri) ?? ''));
+    }
+    writeSync(content) {
+      files.set(this.uri, content);
+    }
+    copy(target) {
+      files.set(target.uri, files.get(this.uri) ?? 'contenido');
+      return Promise.resolve();
+    }
+    delete() {
+      files.delete(this.uri);
+    }
+  }
+  class Directory {
+    constructor(...parts) {
+      this.uri = join(parts);
+      this.exists = true;
+    }
+    create() {}
+    delete() {
+      for (const uri of files.keys()) if (uri.startsWith(this.uri + '/')) files.delete(uri);
+    }
+  }
+  return { File, Directory, Paths: { document: { uri: 'documentos' }, cache: { uri: 'cache' } } };
+});
+
+// Los tests que abren la app entera tardan mas de 1 s (el limite de serie) si el equipo va cargado
+require('@testing-library/react-native').configure({ asyncUtilTimeout: 30000 });
+
+// Camara, galeria, documentos, PDF y compartir: cada test decide lo que devuelven
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
+jest.mock('expo-document-picker', () => ({
+  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+}));
+jest.mock('expo-print', () => ({ printToFileAsync: jest.fn(async () => ({ uri: 'cache/informe.pdf' })) }));
+jest.mock('expo-sharing', () => ({
+  isAvailableAsync: jest.fn(async () => true),
+  shareAsync: jest.fn(async () => undefined),
+}));
+jest.mock('expo-crypto', () => ({
+  CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
+  digest: async (_algorithm, bytes) =>
+    new Uint8Array(require('crypto').createHash('sha256').update(bytes).digest()).buffer,
+}));
+jest.mock('react-native-qrcode-svg', () => ({
+  __esModule: true,
+  default: ({ getRef }) => {
+    getRef?.({ toDataURL: (callback) => callback('UVI=') });
+    return null;
+  },
+}));
+// La primera vez, o tras tocar la configuracion, Jest traduce todas las librerias y tarda
+jest.setTimeout(120000);

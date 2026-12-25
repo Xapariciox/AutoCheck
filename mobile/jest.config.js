@@ -45,6 +45,16 @@ module.exports = {
   },
 
   // 2. Archivo de arranque que limpio antes de cada suite de pruebas
+  // Los iconos publican dos versiones y Jest elige la moderna (ESM), que no sabe leer
+  moduleNameMapper: {
+    ...jestExpoPreset.moduleNameMapper,
+    '^lucide-react-native$':
+      '<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js',
+  },
+
+  // Un proceso por nucleo satura el equipo y los tests que abren la app entera caducan
+  maxWorkers: '40%',
+
   setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
 
   // 3. Carpetas que excluyo para no malgastar memoria ni tiempo de CPU
@@ -54,5 +64,6 @@ module.exports = {
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     '!src/**/*.d.ts',
+    '!src/testing.tsx', // Ayudas de los tests, no es codigo de la app
   ],
 };
